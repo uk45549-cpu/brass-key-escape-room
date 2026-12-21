@@ -5,651 +5,541 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Brass Key — Escape Room</title>
 <style>
-  :root{
-    --ink:#f7ead2; --muted:#cdbb98; --panel:#241a12; --panel2:#332416;
-    --gold:#e8b44a; --gold2:#ffdf8e; --red:#b84a39; --teal:#3fa7a0;
-    --shadow:0 18px 50px rgba(0,0,0,.55);
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;min-height:100%}
-  body{
-    font-family:Georgia,'Times New Roman',serif;color:var(--ink);
-    background:
-      radial-gradient(900px 500px at 50% -10%,#5a3d22 0%,transparent 60%),
-      linear-gradient(180deg,#17100b,#0d0906);
-    padding:18px;
-  }
-  .wrap{max-width:1180px;margin:0 auto}
-  header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
-  h1{margin:0;font-size:clamp(28px,4vw,46px);letter-spacing:.04em;color:var(--gold2);text-shadow:0 3px 0 #5c3a10}
-  .sub{color:var(--muted);font-style:italic;margin-top:4px}
-  .stats{display:flex;gap:10px;flex-wrap:wrap}
-  .stat{background:rgba(36,26,18,.9);border:1px solid #6b4d2a;border-radius:12px;padding:8px 14px;min-width:96px;text-align:center}
-  .stat b{display:block;font-size:20px;color:var(--gold2)}
-  .stat span{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-  .layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
-  @media(max-width:860px){.layout{grid-template-columns:1fr}}
-
-  /* ---------- Room scene (pure CSS) ---------- */
-  .room{
-    position:relative;aspect-ratio:16/10;min-height:420px;border-radius:18px;overflow:hidden;
-    border:2px solid #6b4d2a;box-shadow:var(--shadow);
-    background:
-      radial-gradient(700px 320px at 50% 0%,rgba(255,214,140,.20),transparent 65%),
-      repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 2px,transparent 2px 86px),
-      linear-gradient(180deg,#4a3421 0 68%,#2c1c10 68% 69%,#3a2615 69% 100%);
-  }
-  .room::after{content:"";position:absolute;inset:auto 0 0 0;height:31%;
-    background:repeating-linear-gradient(90deg,rgba(0,0,0,.35) 0 3px,transparent 3px 110px),
-               linear-gradient(180deg,rgba(255,220,160,.08),rgba(0,0,0,.35));pointer-events:none}
-  .rug{position:absolute;left:30%;bottom:4%;width:42%;height:15%;border-radius:50%;
-    background:radial-gradient(ellipse at center,#8a3b2e 0 45%,#c9a24d 46% 55%,#5e2a22 56% 100%);opacity:.9}
-  .lamp{position:absolute;left:50%;top:0;transform:translateX(-50%);width:4px;height:64px;background:#1c120a}
-  .lamp::after{content:"";position:absolute;left:50%;top:60px;transform:translateX(-50%);
-    width:92px;height:44px;background:linear-gradient(180deg,#ffdf8e,#c98a2d);
-    clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);filter:drop-shadow(0 14px 22px rgba(255,205,110,.45))}
-  .hotspot{position:absolute;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;font-family:inherit}
-  .hotspot:focus-visible{outline:3px solid var(--gold2);outline-offset:3px;border-radius:10px}
-  .tag{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;
-    background:rgba(13,9,6,.88);border:1px solid #8a6535;color:var(--gold2);
-    font-size:12px;letter-spacing:.08em;padding:3px 9px;border-radius:999px;opacity:0;transition:.18s;pointer-events:none;z-index:5}
-  .hotspot:hover .tag,.hotspot:focus-visible .tag{opacity:1;bottom:-28px}
-  .glow{animation:pulse 1.6s ease-in-out infinite}
-  @keyframes pulse{0%,100%{filter:drop-shadow(0 0 0 rgba(255,223,142,0))}50%{filter:drop-shadow(0 0 14px rgba(255,223,142,.85))}}
-
-  .painting{top:16%;width:11.5%;aspect-ratio:3/4;border:6px ridge #8a6535;border-radius:4px;
-    display:grid;place-items:center;font-size:clamp(26px,4.5vw,52px);box-shadow:0 10px 22px rgba(0,0,0,.5);transition:transform .15s}
-  .painting:hover{transform:translateY(-3px) rotate(-.6deg)}
-  .painting.done{box-shadow:0 0 0 3px var(--gold),0 0 24px rgba(232,180,74,.8)}
-  #pMoon{left:4%;background:linear-gradient(180deg,#16263f,#2c4a73)}
-  #pSun{left:17.5%;background:linear-gradient(180deg,#7a3b1e,#d98a3d)}
-  #pStar{left:31%;background:linear-gradient(180deg,#241640,#4b2d7a)}
-
-  .drawer{left:5%;bottom:24%;width:22%;height:13%;background:linear-gradient(180deg,#6b4526,#4a2d16);
-    border:2px solid #2c1a0c;border-radius:8px;box-shadow:0 12px 24px rgba(0,0,0,.5)}
-  .drawer::before{content:"";position:absolute;inset:18% 8%;border:2px solid rgba(0,0,0,.45);border-radius:6px;
-    background:linear-gradient(180deg,rgba(255,255,255,.06),transparent)}
-  .drawer::after{content:"●";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--gold);font-size:18px}
-  .drawer.open{background:linear-gradient(180deg,#2c1a0c,#4a2d16)}
-  .drawer.open::before{background:radial-gradient(ellipse at center,#120a05 55%,#3a2615)}
-
-  .cabinet{left:46%;bottom:23%;width:15%;height:34%;background:linear-gradient(180deg,#5d3d20,#3d2712);
-    border:2px solid #241407;border-radius:8px 8px 4px 4px;box-shadow:0 14px 26px rgba(0,0,0,.55)}
-  .cabinet::before{content:"";position:absolute;inset:6% 10% 8%;border:2px solid rgba(0,0,0,.5);border-radius:6px;
-    background:repeating-linear-gradient(180deg,transparent 0 31%,rgba(0,0,0,.45) 31% 34%)}
-  .cabinet .lock{position:absolute;right:8%;top:46%;font-size:clamp(16px,2.4vw,26px)}
-  .cabinet.open .lock{display:none}
-  .cabinet.open::before{background:linear-gradient(180deg,#170d05,#2c1a0c)}
-
-  .clock{left:64.5%;top:13%;width:11%;aspect-ratio:1;border-radius:50%;
-    background:radial-gradient(circle,#f3e5c3 0 62%,#c9a24d 63% 72%,#5d3d20 73% 100%);
-    box-shadow:0 12px 24px rgba(0,0,0,.5);color:#3a2615}
-  .clock .face{position:absolute;inset:0;display:grid;place-items:center;font-weight:bold;font-size:clamp(13px,2vw,20px)}
-  .hand{position:absolute;left:50%;bottom:50%;width:4px;border-radius:4px;background:#3a2615;transform-origin:50% 100%}
-  .hand.h{height:26%;transform:translateX(-50%) rotate(var(--hh,210deg))}
-  .hand.m{height:38%;width:3px;transform:translateX(-50%) rotate(var(--mm,150deg))}
-
-  .table{left:63%;bottom:22%;width:17%;height:5%;background:#4a2d16;border-radius:6px;box-shadow:0 18px 0 -6px #33200f}
-  .radio{left:65.5%;bottom:27.5%;width:12%;height:11%;background:linear-gradient(180deg,#7a4a26,#54300f);
-    border:2px solid #2c1a0c;border-radius:10px;box-shadow:0 10px 20px rgba(0,0,0,.5)}
-  .radio::before{content:"◉ ◉";position:absolute;left:8%;bottom:8%;color:var(--gold2);font-size:clamp(10px,1.6vw,16px);letter-spacing:6px}
-  .radio::after{content:"";position:absolute;left:10%;right:10%;top:16%;height:26%;border-radius:4px;
-    background:repeating-linear-gradient(90deg,#1c120a 0 4px,#8a6535 4px 6px)}
-  .radio.on::after{background:linear-gradient(90deg,#123b38,#3fa7a0);box-shadow:0 0 16px rgba(63,167,160,.8)}
-
-  .safe{left:82%;bottom:23%;width:12.5%;height:17%;background:linear-gradient(180deg,#3d454c,#232a30);
-    border:3px solid #12181c;border-radius:10px;box-shadow:0 14px 26px rgba(0,0,0,.6)}
-  .safe::before{content:"◎";position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(24px,4vw,44px);color:#c9d4da}
-  .safe::after{content:"SAFE";position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-size:11px;letter-spacing:.3em;color:#9fb2ba}
-  .safe.open{background:linear-gradient(180deg,#12181c,#232a30)}
-  .safe.open::before{content:"🔑";font-size:clamp(20px,3.4vw,36px)}
-
-  .door{right:1.5%;top:7%;width:13%;height:62%;background:linear-gradient(90deg,#54371c,#6f4a26 45%,#4a2d16);
-    border:4px solid #241407;border-radius:10px 10px 0 0;box-shadow:inset 0 0 0 6px rgba(0,0,0,.25),0 16px 30px rgba(0,0,0,.55)}
-  .door::before{content:"";position:absolute;inset:7% 12% 52%;border:2px solid rgba(0,0,0,.5);border-radius:6px}
-  .door::after{content:"";position:absolute;inset:56% 12% 8%;border:2px solid rgba(0,0,0,.5);border-radius:6px}
-  .door .knob{position:absolute;left:10%;top:50%;width:16px;height:16px;border-radius:50%;
-    background:radial-gradient(circle at 35% 35%,#ffe9ad,#b9822e);box-shadow:0 2px 6px rgba(0,0,0,.6);z-index:2}
-  .door .exit{position:absolute;left:50%;top:-30px;transform:translateX(-50%);background:#123b2a;color:#7ee2a8;
-    border:1px solid #2e7d55;padding:2px 12px;border-radius:6px;letter-spacing:.35em;font-size:12px;font-weight:bold}
-  .door.open{background:linear-gradient(180deg,#ffe9ad,#e8b44a);box-shadow:0 0 60px rgba(255,223,142,.9)}
-
-  .note{left:34%;bottom:25.5%;width:9%;aspect-ratio:4/3;background:#f3e5c3;color:#5a4326;border-radius:3px;
-    transform:rotate(-6deg);box-shadow:0 8px 16px rgba(0,0,0,.5);font-size:clamp(16px,2.6vw,28px);display:grid;place-items:center}
-  .plant{left:29%;bottom:22%;font-size:clamp(34px,6vw,64px);line-height:1;filter:drop-shadow(0 10px 10px rgba(0,0,0,.5))}
-
-  /* ---------- Side panel ---------- */
-  .side{display:grid;gap:14px}
-  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid #6b4d2a;border-radius:16px;padding:16px;box-shadow:var(--shadow)}
-  .card h2{margin:0 0 10px;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
-  #objective{margin:0;line-height:1.5}
-  .inv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-  .slot{min-height:76px;border:1.5px dashed #6b4d2a;border-radius:12px;display:grid;place-items:center;text-align:center;
-    padding:8px 4px;color:var(--muted);font-size:12px;background:rgba(0,0,0,.25)}
-  .slot.item{border-style:solid;border-color:#8a6535;color:var(--ink);cursor:pointer;background:rgba(232,180,74,.08)}
-  .slot.item:hover{border-color:var(--gold)}
-  .slot.selected{border-color:var(--gold2);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(232,180,74,.55);background:rgba(232,180,74,.18)}
-  .slot .ico{display:block;font-size:28px;line-height:1.15}
-  .empty{grid-column:1/-1;color:var(--muted);font-style:italic;text-align:center;padding:8px}
-  #journal{margin:0;padding-left:18px;line-height:1.55;color:var(--muted);max-height:190px;overflow:auto}
-  #journal li{margin-bottom:6px}
-  #journal li b{color:var(--gold2);font-weight:normal}
-  .btnrow{display:flex;gap:10px;flex-wrap:wrap}
-  button.action{
-    font-family:inherit;cursor:pointer;border-radius:12px;padding:11px 18px;font-size:15px;
-    border:1px solid #8a6535;background:linear-gradient(180deg,#4a3421,#332416);color:var(--gold2);
-  }
-  button.action:hover{border-color:var(--gold);transform:translateY(-1px)}
-  button.action.primary{background:linear-gradient(180deg,#e8b44a,#b9822e);color:#2c1a0c;font-weight:bold;border-color:#ffdf8e}
-  #toast{min-height:24px;color:var(--gold2);font-style:italic;line-height:1.45}
-
-  /* ---------- Modal ---------- */
-  .overlay{position:fixed;inset:0;background:rgba(5,3,2,.72);display:none;place-items:center;padding:18px;z-index:50}
-  .overlay.show{display:grid}
-  .modal{width:min(520px,100%);background:linear-gradient(180deg,#3a2817,#241a12);border:2px solid #8a6535;
-    border-radius:20px;padding:26px;box-shadow:var(--shadow);text-align:center;animation:pop .22s ease}
-  @keyframes pop{from{transform:scale(.94);opacity:0}to{transform:scale(1);opacity:1}}
-  .modal h2{margin:0 0 8px;color:var(--gold2);font-size:28px}
-  .modal p{line-height:1.6;color:var(--ink)}
-  .modal .clue{background:rgba(0,0,0,.3);border:1px solid #6b4d2a;border-radius:12px;padding:14px;font-style:italic}
-  .big{font-size:54px;line-height:1.2}
-  .controls{display:flex;align-items:center;justify-content:center;gap:14px;margin:18px 0;flex-wrap:wrap}
-  .dial{background:rgba(0,0,0,.35);border:1px solid #6b4d2a;border-radius:14px;padding:12px 16px;min-width:118px}
-  .dial .val{font-size:38px;color:var(--gold2);font-variant-numeric:tabular-nums}
-  .dial .lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
-  .stepper{display:flex;gap:8px;justify-content:center;margin-top:8px}
-  .stepper button{width:42px;height:38px;font-size:20px;border-radius:10px;cursor:pointer;
-    border:1px solid #8a6535;background:#332416;color:var(--gold2);font-family:inherit}
-  input[type=range]{width:min(340px,80%);accent-color:var(--gold)}
-  .freq{font-size:34px;color:#7ee2d8;font-variant-numeric:tabular-nums}
-  .keypad{display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center;margin:16px 0}
-  .keypad button{height:56px;font-size:22px;border-radius:12px;cursor:pointer;font-family:inherit;
-    border:1px solid #6b4d2a;background:linear-gradient(180deg,#3d454c,#232a30);color:#e8f0f3}
-  .keypad button:hover{border-color:var(--gold)}
-  .code-display{font-size:40px;letter-spacing:.45em;color:var(--gold2);min-height:52px;font-variant-numeric:tabular-nums}
-  .shake{animation:shake .4s}
-  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-  .confetti{position:fixed;top:-14px;width:10px;height:16px;z-index:60;pointer-events:none;animation:fall linear forwards}
-  @keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.15}}
-  footer{color:var(--muted);text-align:center;margin-top:16px;font-style:italic;font-size:14px}
+:root{--ink:#f7ead2;--muted:#cdbb9c;--panel:#241a12;--panel2:#332416;--brass:#d9a441;--brass2:#f2cd7e;--red:#a83a32;--green:#4f9d69;--shadow:0 18px 45px rgba(0,0,0,.45)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{font-family:Georgia,"Times New Roman",serif;color:var(--ink);padding:18px;background:radial-gradient(circle at 20% 0%,rgba(217,164,65,.22),transparent 34rem),radial-gradient(circle at 90% 100%,rgba(73,111,143,.2),transparent 30rem),#120d09}
+button{font:inherit}.wrap{max-width:1180px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+h1{margin:0;font-size:clamp(2rem,5vw,4rem);letter-spacing:.04em;line-height:1;color:var(--brass2);text-shadow:0 3px 0 #5d3b10,0 10px 28px rgba(0,0,0,.55)}
+.subtitle{margin:6px 0 0;color:var(--muted);font-style:italic}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.btn{border:1px solid rgba(242,205,126,.55);background:linear-gradient(#4a3319,#2b1d0f);color:var(--ink);border-radius:999px;padding:9px 15px;cursor:pointer;box-shadow:0 5px 14px rgba(0,0,0,.35);transition:.18s}
+.btn:hover{transform:translateY(-1px);border-color:var(--brass2);color:#fff3d6}.btn:active{transform:translateY(1px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.stat{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.015));border:1px solid rgba(242,205,126,.28);border-radius:16px;padding:11px 14px;box-shadow:var(--shadow)}
+.stat small{display:block;color:var(--muted);text-transform:uppercase;letter-spacing:.14em;font-size:.68rem}
+.stat strong{font-size:1.35rem;color:#fff0cd}
+.layout{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,.85fr);gap:16px;align-items:start}
+.room-card,.side-card{background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid rgba(242,205,126,.35);border-radius:24px;box-shadow:var(--shadow)}
+.room-card{padding:14px}.side-card{padding:18px}
+.room{position:relative;overflow:hidden;border-radius:18px;aspect-ratio:16/10;min-height:430px;border:2px solid #17100a;background:linear-gradient(rgba(255,220,150,.1),transparent 42%),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 74px),linear-gradient(#5d4630 0 68%,#2d1d12 68%)}
+.room:before{content:"";position:absolute;inset:auto 0 0;height:32%;background:repeating-linear-gradient(90deg,rgba(0,0,0,.28) 0 3px,transparent 3px 92px),linear-gradient(#6b4423,#3a2413);transform:perspective(420px) rotateX(38deg);transform-origin:bottom}
+.room:after{content:"";position:absolute;left:18%;right:18%;bottom:4%;height:17%;border-radius:50%;background:radial-gradient(ellipse,#8d3430 0 52%,#d9a441 53% 58%,#5d2220 59%);opacity:.92;box-shadow:0 12px 24px rgba(0,0,0,.35)}
+.hotspot{position:absolute;z-index:3;border:0;background:transparent;color:inherit;cursor:pointer;padding:0;filter:drop-shadow(0 8px 8px rgba(0,0,0,.35));transition:transform .18s,filter .18s}
+.hotspot:hover,.hotspot:focus-visible{transform:translateY(-3px) scale(1.025);filter:drop-shadow(0 0 12px rgba(242,205,126,.85));outline:none}
+.label{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);white-space:nowrap;background:rgba(18,13,9,.88);border:1px solid rgba(242,205,126,.45);color:#ffe9ba;border-radius:999px;padding:2px 9px;font-size:.72rem;opacity:0;transition:.18s;pointer-events:none}
+.hotspot:hover .label,.hotspot:focus-visible .label{opacity:1;bottom:-29px}
+.window{left:4%;top:8%;width:17%;height:39%;border:8px solid #2b1a0e;border-radius:8px;background:linear-gradient(#b9d6e8,#f4d58a 68%,#7d9b68);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35)}
+.window:before,.window:after{content:"";position:absolute;background:#2b1a0e}
+.window:before{left:48%;top:0;width:5px;height:100%}.window:after{left:0;top:48%;width:100%;height:5px}
+.painting{top:9%;width:11.5%;height:25%;border:7px solid #8a5a1d;border-radius:4px;display:grid;place-items:center;font-size:clamp(2rem,5vw,4.2rem);color:#fff3c4;text-shadow:0 0 18px rgba(255,235,170,.9);background:radial-gradient(circle at 50% 42%,#f7ead2 0 18%,#496f8f 19% 58%,#23384d)}
+.painting.moon{left:27%}.painting.star{left:40.5%;background:radial-gradient(circle at 50% 42%,#fff7cf 0 15%,#6b4b8f 18% 58%,#2d2145)}
+.painting.sun{left:54%;background:radial-gradient(circle at 50% 42%,#fff2a8 0 20%,#d9822b 21% 58%,#74351d)}
+.painting.done{border-color:#f2cd7e;box-shadow:0 0 0 3px rgba(79,157,105,.75),0 0 24px rgba(242,205,126,.7)}
+.door{right:4%;top:7%;width:16%;height:68%;border:9px solid #241407;border-radius:90px 90px 5px 5px;background:radial-gradient(circle at 78% 52%,#f2cd7e 0 4%,transparent 5%),repeating-linear-gradient(90deg,#5a371b 0 18px,#4a2c14 18px 36px);box-shadow:inset 0 0 0 4px rgba(242,205,126,.25)}
+.door:before{content:"EXIT";position:absolute;left:50%;top:9%;transform:translateX(-50%);background:#173d27;color:#b9ffd0;border:2px solid #65c184;border-radius:6px;padding:3px 10px;font-family:Arial,sans-serif;font-weight:700;letter-spacing:.18em;font-size:.78rem}
+.door:after{content:"";position:absolute;left:13%;right:13%;top:24%;height:48%;border:4px solid rgba(0,0,0,.35);border-radius:60px 60px 4px 4px}
+.desk{left:5%;bottom:13%;width:27%;height:25%}
+.desk .top{position:absolute;left:0;right:0;top:18%;height:13%;background:#7a4b21;border-radius:5px;box-shadow:0 5px 0 #3c2410}
+.desk .leg{position:absolute;top:31%;width:7%;height:69%;background:#4a2c14}.desk .leg.left{left:5%}.desk .leg.right{right:5%}
+.note{position:absolute;left:16%;top:0;width:34%;height:25%;background:#f4e4bd;color:#5b4122;transform:rotate(-5deg);border-radius:2px;box-shadow:0 4px 8px rgba(0,0,0,.3);font-size:.72rem;line-height:1.15;padding:5px}
+.drawer{position:absolute;left:24%;top:36%;width:52%;height:34%;background:#8a5a2b;border:4px solid #3c2410;border-radius:5px}
+.drawer:before{content:"";position:absolute;left:39%;top:38%;width:22%;height:16%;border-radius:999px;background:#d9a441}
+.drawer.open{background:linear-gradient(#2b1a0e,#6b4423)}
+.cabinet{left:37%;bottom:12%;width:17%;height:38%;background:linear-gradient(90deg,#31566e,#496f8f 50%,#2b465c);border:7px solid #1d2f3e;border-radius:8px}
+.cabinet:before,.cabinet:after{content:"";position:absolute;top:8%;width:38%;height:78%;border:3px solid rgba(255,255,255,.22)}
+.cabinet:before{left:6%}.cabinet:after{right:6%}.cabinet.open{background:linear-gradient(90deg,#172b39,#31566e,#172b39)}
+.cabinet .knob{position:absolute;top:48%;width:11px;height:11px;border-radius:50%;background:#f2cd7e}
+.cabinet .knob.a{left:43%}.cabinet .knob.b{right:43%}
+.clock{left:58%;bottom:34%;width:13%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff4d6 0 58%,#d9a441 59% 68%,#5d3b10 69%);border:5px solid #2b1a0e;color:#332416;display:grid;place-items:center;font-family:Arial,sans-serif;font-weight:700;font-size:clamp(.75rem,1.7vw,1.15rem)}
+.clock:before,.clock:after{content:"";position:absolute;left:50%;bottom:50%;transform-origin:bottom;background:#332416;border-radius:99px}
+.clock:before{width:5px;height:31%;transform:translateX(-50%) rotate(218deg)}
+.clock:after{width:4px;height:42%;transform:translateX(-50%) rotate(150deg)}
+.radio{left:57%;bottom:12%;width:19%;height:19%;background:linear-gradient(#8d3430,#5d2220);border:6px solid #351512;border-radius:14px;color:#ffe9ba}
+.radio:before{content:"";position:absolute;left:7%;top:18%;width:38%;height:58%;border-radius:50%;background:radial-gradient(circle,#2b1a0e 0 22%,#d9a441 23% 28%,#2b1a0e 29% 48%,#d9a441 49% 54%,transparent 55%)}
+.radio:after{content:"104.7";position:absolute;right:8%;top:20%;background:#f4e4bd;color:#5b2220;border-radius:4px;padding:2px 6px;font-family:Arial,sans-serif;font-weight:700;font-size:.78rem}
+.radio .dial{position:absolute;right:13%;bottom:13%;width:24px;height:24px;border-radius:50%;background:#f2cd7e;border:4px solid #351512}
+.safe{right:23%;bottom:12%;width:15%;height:27%;background:linear-gradient(145deg,#4b5560,#232a31);border:7px solid #11171c;border-radius:10px;color:#dbe7ef}
+.safe:before{content:"";position:absolute;inset:10%;border:3px solid rgba(255,255,255,.22);border-radius:6px}
+.safe .wheel{position:absolute;left:50%;top:50%;width:44%;aspect-ratio:1;transform:translate(-50%,-50%);border:7px solid #c8d3dc;border-radius:50%;background:conic-gradient(from 20deg,#778695 0 12%,transparent 12% 25%,#778695 25% 37%,transparent 37% 50%,#778695 50% 62%,transparent 62% 75%,#778695 75% 87%,transparent 87%)}
+.plant{left:25%;bottom:10%;width:9%;height:24%;font-size:4rem;color:#4f9d69;line-height:.7}
+.plant:before{content:"♣";display:block;text-shadow:-18px 14px #386f4b,18px 14px #65b57d}
+.plant:after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:34%;background:linear-gradient(#b45f35,#74351d);clip-path:polygon(0 0,100% 0,82% 100%,18% 100%)}
+.lamp{right:20%;top:5%;width:8%;height:25%}
+.lamp:before{content:"";position:absolute;left:8%;right:8%;top:0;height:42%;background:linear-gradient(#f2cd7e,#b8791f);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);filter:drop-shadow(0 18px 24px rgba(242,205,126,.45))}
+.lamp:after{content:"";position:absolute;left:48%;top:42%;width:4px;height:58%;background:#2b1a0e}
+.side-card h2{margin:0 0 8px;color:var(--brass2);font-size:1.15rem;letter-spacing:.05em}
+.objective{background:rgba(217,164,65,.13);border:1px solid rgba(217,164,65,.42);border-radius:14px;padding:12px 13px;line-height:1.45}
+.message{min-height:52px;color:#fff0cd;line-height:1.45;margin:14px 2px}.section{margin-top:18px}
+.inventory{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.item{min-height:74px;border-radius:15px;border:1px solid rgba(242,205,126,.35);background:linear-gradient(160deg,#3d2a17,#21160d);color:var(--ink);cursor:pointer;padding:9px;text-align:left;transition:.18s}
+.item:hover{transform:translateY(-2px)}
+.item.selected{outline:3px solid var(--brass);background:linear-gradient(160deg,#6b4a1d,#332416);box-shadow:0 0 20px rgba(217,164,65,.35)}
+.item .icon{display:block;font-size:1.65rem;line-height:1;color:var(--brass2)}
+.item .name{display:block;margin-top:5px;font-weight:700}.item .use{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.empty{grid-column:1/-1;color:var(--muted);border:1px dashed rgba(242,205,126,.35);border-radius:14px;padding:14px;text-align:center}
+.journal{margin:0;padding-left:20px;color:#ead9b8;line-height:1.55;max-height:190px;overflow:auto}.journal li{margin:5px 0}
+.progress{height:12px;background:#17100a;border:1px solid rgba(242,205,126,.35);border-radius:999px;overflow:hidden}
+.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--brass),var(--green));transition:width .45s}
+.modal-backdrop{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:rgba(5,3,2,.72);backdrop-filter:blur(4px)}
+.modal-backdrop.show{display:grid}
+.modal{width:min(460px,100%);background:linear-gradient(165deg,#3a2917,#20150c);border:1px solid rgba(242,205,126,.55);border-radius:24px;padding:24px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 8px;color:var(--brass2)}.modal p{color:#ead9b8;line-height:1.5}
+.big-readout{font-family:Arial,sans-serif;font-size:3rem;font-weight:800;text-align:center;letter-spacing:.08em;background:#120d09;border:1px solid rgba(242,205,126,.45);border-radius:16px;padding:14px;margin:16px 0;color:#ffe9ba}
+.controls{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}.controls .btn{min-width:92px}
+input[type="range"]{width:100%;accent-color:var(--brass);margin:16px 0}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.keypad button{padding:14px;border-radius:14px;border:1px solid rgba(242,205,126,.4);background:#2b1d0f;color:#ffe9ba;cursor:pointer;font-size:1.2rem}
+.keypad button:hover{background:#4a3319}
+.win{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:18px;background:rgba(8,20,12,.78);overflow:hidden}
+.win.show{display:grid}
+.win-card{position:relative;z-index:2;text-align:center;background:linear-gradient(165deg,#fff4d6,#e8c987);color:#332416;border-radius:28px;padding:34px;max-width:520px;box-shadow:var(--shadow)}
+.win-card h2{font-size:clamp(2.2rem,7vw,4rem);margin:0 0 8px;color:#5d3b10}.win-card p{font-size:1.08rem;line-height:1.55}
+.confetti{position:absolute;top:-24px;width:10px;height:18px;z-index:1;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.shake{animation:shake .32s}@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+footer{text-align:center;color:var(--muted);margin-top:14px;font-style:italic}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.room{min-height:390px}.stats{grid-template-columns:repeat(2,1fr)}header{align-items:flex-start;flex-direction:column}.toolbar{justify-content:flex-start}}
+@media (max-width:560px){body{padding:10px}.room{min-height:340px;aspect-ratio:4/3}.inventory{grid-template-columns:1fr}.painting{border-width:4px}.door{border-width:6px}.label{display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div>
-      <h1>🗝️ The Brass Key</h1>
-      <div class="sub">A one-room escape. Three linked puzzles stand between you and the door.</div>
-    </div>
-    <div class="stats">
-      <div class="stat"><b id="timer">00:00</b><span>Time</span></div>
-      <div class="stat"><b id="moves">0</b><span>Moves</span></div>
-      <div class="stat"><b id="progress">0 / 5</b><span>Locks opened</span></div>
-    </div>
-  </header>
-
-  <div class="layout">
-    <main class="room" id="room" aria-label="Escape room scene">
-      <div class="lamp"></div>
-      <div class="rug"></div>
-
-      <button class="hotspot painting" id="pMoon" data-painting="moon" aria-label="Moon painting">🌙<span class="tag">Moon painting</span></button>
-      <button class="hotspot painting" id="pSun" data-painting="sun" aria-label="Sun painting">☀️<span class="tag">Sun painting</span></button>
-      <button class="hotspot painting" id="pStar" data-painting="star" aria-label="Star painting">⭐<span class="tag">Star painting</span></button>
-
-      <button class="hotspot drawer" id="drawer" aria-label="Locked drawer"><span class="tag">Drawer</span></button>
-      <button class="hotspot note" id="note" aria-label="Read the note">✉️<span class="tag">Note</span></button>
-      <button class="hotspot plant" id="plant" aria-label="Plant">🪴<span class="tag">Plant</span></button>
-
-      <button class="hotspot cabinet" id="cabinet" aria-label="Locked cabinet"><span class="lock">🔒</span><span class="tag">Cabinet</span></button>
-
-      <button class="hotspot clock" id="clock" aria-label="Wall clock">
-        <span class="hand h" id="handH"></span><span class="hand m" id="handM"></span>
-        <span class="face" id="clockFace">12:00</span><span class="tag">Clock</span>
-      </button>
-
-      <div class="table"></div>
-      <button class="hotspot radio" id="radio" aria-label="Old radio"><span class="tag">Radio</span></button>
-      <button class="hotspot safe" id="safe" aria-label="Safe"><span class="tag">Safe</span></button>
-
-      <button class="hotspot door" id="door" aria-label="Locked exit door">
-        <span class="exit">EXIT</span><span class="knob"></span><span class="tag">Exit door</span>
-      </button>
-    </main>
-
-    <aside class="side">
-      <section class="card">
-        <h2>🎯 Objective</h2>
-        <p id="objective">Search the room. Start with the note on the floor.</p>
-        <p id="toast" aria-live="polite"></p>
-      </section>
-
-      <section class="card">
-        <h2>🎒 Inventory</h2>
-        <div class="inv" id="inventory"></div>
-        <p style="color:var(--muted);font-size:13px;line-height:1.5;margin:12px 0 0">
-          Click an item to hold it, then click where you want to use it.
-        </p>
-      </section>
-
-      <section class="card">
-        <h2>📓 Clue journal</h2>
-        <ul id="journal"><li>Nothing yet. Explore the room.</li></ul>
-      </section>
-
-      <div class="btnrow">
-        <button class="action" id="hintBtn">💡 Hint</button>
-        <button class="action" id="soundBtn">🔊 Sound on</button>
-        <button class="action" id="restartBtn">↺ Restart</button>
-      </div>
-    </aside>
-  </div>
-
-  <footer>Every lock has a clue somewhere in the room. Nothing here is random.</footer>
+<header>
+<div><h1>The Brass Key</h1><p class="subtitle">A quiet room, five locks, and one golden way out.</p></div>
+<div class="toolbar">
+<button class="btn" id="hintBtn" type="button">Hint</button>
+<button class="btn" id="soundBtn" type="button">Sound: On</button>
+<button class="btn" id="restartBtn" type="button">Restart</button>
 </div>
-
-<div class="overlay" id="overlay" role="dialog" aria-modal="true">
-  <div class="modal" id="modal"></div>
+</header>
+<section class="stats" aria-label="Game statistics">
+<div class="stat"><small>Time</small><strong id="time">00:00</strong></div>
+<div class="stat"><small>Moves</small><strong id="moves">0</strong></div>
+<div class="stat"><small>Locks opened</small><strong id="locks">0 / 5</strong></div>
+<div class="stat"><small>Hints used</small><strong id="hints">0</strong></div>
+</section>
+<main class="layout">
+<section class="room-card">
+<div class="room" id="room" aria-label="Clickable escape room scene">
+<button class="hotspot window" data-action="window" aria-label="Window"><span class="label">Window</span></button>
+<button class="hotspot painting moon" data-painting="Moon" aria-label="Moon painting">☾<span class="label">Moon painting</span></button>
+<button class="hotspot painting star" data-painting="Star" aria-label="Star painting">★<span class="label">Star painting</span></button>
+<button class="hotspot painting sun" data-painting="Sun" aria-label="Sun painting">☀<span class="label">Sun painting</span></button>
+<button class="hotspot lamp" data-action="lamp" aria-label="Lamp"><span class="label">Lamp</span></button>
+<button class="hotspot door" data-action="door" aria-label="Exit door"><span class="label">Exit door</span></button>
+<button class="hotspot desk" data-action="desk" aria-label="Desk and note">
+<span class="note">Moon<br>Star<br>Sun</span><span class="top"></span>
+<span class="leg left"></span><span class="leg right"></span>
+<span class="drawer" id="drawerShape"></span><span class="label">Desk &amp; note</span>
+</button>
+<button class="hotspot plant" data-action="plant" aria-label="Plant"><span class="label">Plant</span></button>
+<button class="hotspot cabinet" id="cabinetShape" data-action="cabinet" aria-label="Cabinet">
+<span class="knob a"></span><span class="knob b"></span><span class="label">Cabinet</span>
+</button>
+<button class="hotspot clock" data-action="clock" aria-label="Wall clock"><span id="clockFace">12:00</span><span class="label">Clock</span></button>
+<button class="hotspot radio" data-action="radio" aria-label="Radio"><span class="dial"></span><span class="label">Radio</span></button>
+<button class="hotspot safe" data-action="safe" aria-label="Safe"><span class="wheel"></span><span class="label">Safe</span></button>
 </div>
-
+</section>
+<aside class="side-card">
+<h2>Objective</h2>
+<div class="objective" id="objective">Search the room. Start with anything that looks out of place.</div>
+<p class="message" id="message" aria-live="polite">The door is locked. Brass, wood, and old paper keep the room's secrets.</p>
+<div class="section"><h2>Lock progress</h2><div class="progress" aria-hidden="true"><span id="progressBar"></span></div></div>
+<div class="section">
+<h2>Inventory</h2><div class="inventory" id="inventory"></div>
+<p class="subtitle">Select an item, then click where it should be used.</p>
+</div>
+<div class="section"><h2>Clue journal</h2><ul class="journal" id="journal"><li>The exit door needs a golden key.</li></ul></div>
+</aside>
+</main>
+<footer>Every clue is inside the room. No guessing is required.</footer>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<div class="modal"><h2 id="modalTitle">Puzzle</h2><div id="modalBody"></div>
+<div class="controls" style="margin-top:18px"><button class="btn" id="closeModal" type="button">Close</button></div></div>
+</div>
+<div class="win" id="winScreen" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+<div class="win-card"><div style="font-size:3rem;color:#b8791f">⚷</div>
+<h2 id="winTitle">You Escaped!</h2>
+<p id="winText">The golden key turns, the latch lifts, and daylight rushes in.</p>
+<button class="btn" id="playAgain" type="button">Play again</button></div>
+</div>
 <script>
-'use strict';
-/* ================= State ================= */
-const $ = id => document.getElementById(id);
-const ITEMS = {
-  brassKey:   {icon:'🗝️', name:'Brass Key'},
-  screwdriver:{icon:'🪛', name:'Screwdriver'},
-  ticket:     {icon:'🎟️', name:'Train Ticket'},
-  battery:    {icon:'🔋', name:'Battery'},
-  goldenKey:  {icon:'🔑', name:'Golden Key'}
+"use strict";
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const itemInfo = {
+  brassKey: {icon:"⚷", name:"Brass Key", use:"Opens the cabinet"},
+  screwdriver: {icon:"†", name:"Screwdriver", use:"Opens the radio back"},
+  ticket: {icon:"▭", name:"Train Ticket", use:"Read the journey clue"},
+  battery: {icon:"▣", name:"Battery", use:"Powers the radio"},
+  goldenKey: {icon:"⚷", name:"Golden Key", use:"Opens the exit door"}
 };
-let S;
-function freshState(){
-  return {
-    inventory:[], selected:null, moves:0, locks:0, hints:0, sound:true,
-    paintingStep:0, drawerOpen:false, cabinetOpen:false, clockSolved:false,
-    radioOpen:false, radioPowered:false, radioSolved:false, safeOpen:false,
-    won:false, startedAt:Date.now(), clockH:12, clockM:0, journal:[]
-  };
+let state, timerId = null, audioContext = null;
+function freshState() {
+  return {inventory:[], selected:null, journal:["The exit door needs a golden key."],
+    moves:0, seconds:0, hints:0, sound:true, noteRead:false, paintingStep:0,
+    paintingsSolved:false, drawerOpened:false, cabinetOpened:false, ticketRead:false,
+    clockHour:12, clockMinute:0, clockSolved:false, radioUnscrewed:false,
+    batteryInstalled:false, radioFrequency:98, radioSolved:false, safeCode:"",
+    safeOpened:false, escaped:false};
 }
-S = freshState();
-
-/* ================= Helpers ================= */
-function toast(msg){ $('toast').textContent = msg; }
-function move(){ S.moves++; $('moves').textContent = S.moves; }
-function addLock(){ S.locks++; $('progress').textContent = S.locks + ' / 5'; }
-function has(id){ return S.inventory.includes(id); }
-function give(id){
-  if(!has(id)) S.inventory.push(id);
-  renderInventory(); chime(880);
+function lockCount() {
+  return [state.paintingsSolved, state.cabinetOpened, state.clockSolved,
+    state.radioSolved, state.safeOpened].filter(Boolean).length;
 }
-function journal(html){
-  if(S.journal.includes(html)) return;
-  S.journal.push(html);
-  $('journal').innerHTML = S.journal.map(j=>'<li>'+j+'</li>').join('');
+function formatTime(total) {
+  return String(Math.floor(total / 60)).padStart(2, "0") + ":" +
+    String(total % 60).padStart(2, "0");
 }
-function objective(text){ $('objective').textContent = text; }
-function renderInventory(){
-  const box = $('inventory');
-  if(!S.inventory.length){ box.innerHTML = '<div class="empty">Empty — find something useful.</div>'; return; }
-  box.innerHTML = S.inventory.map(id =>
-    '<button type="button" class="slot item'+(S.selected===id?' selected':'')+'" data-item="'+id+'" aria-pressed="'+(S.selected===id)+'">' +
-    '<span><span class="ico">'+ITEMS[id].icon+'</span>'+ITEMS[id].name+'</span></button>'
-  ).join('');
-  box.querySelectorAll('[data-item]').forEach(el=>{
-    el.addEventListener('click',()=>{
-      const id = el.dataset.item;
-      S.selected = (S.selected===id) ? null : id;
-      renderInventory();
-      toast(S.selected ? 'Holding the '+ITEMS[id].name+'. Now click where to use it.' : 'Put the '+ITEMS[id].name+' away.');
-      if(id==='ticket' && S.selected) showTicket();
-    });
-  });
+function playTone(frequency, duration = .12, type = "sine", delay = 0) {
+  if (!state.sound) return;
+  try {
+    audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+    const start = audioContext.currentTime + delay;
+    const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(.12, start + .015);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+    osc.connect(gain).connect(audioContext.destination);
+    osc.start(start); osc.stop(start + duration + .03);
+  } catch (error) { state.sound = false; $("#soundBtn").textContent = "Sound: Off"; }
 }
-function openModal(html){
-  $('modal').innerHTML = html;
-  $('overlay').classList.add('show');
-  const first = $('modal').querySelector('button,input');
-  if(first) first.focus();
+function sound(kind) {
+  if (kind === "good") { playTone(523.25,.13,"sine",0); playTone(659.25,.13,"sine",.09); playTone(783.99,.2,"sine",.18); }
+  else if (kind === "bad") { playTone(150,.18,"square",0); playTone(118,.22,"square",.1); }
+  else if (kind === "unlock") { playTone(392,.1,"triangle",0); playTone(587.33,.18,"triangle",.1); }
+  else playTone(340,.055,"triangle",0);
 }
-function closeModal(){ $('overlay').classList.remove('show'); }
-$('overlay').addEventListener('click', e=>{ if(e.target.id==='overlay') closeModal(); });
-document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
-function closeBtn(label){ return '<div class="btnrow" style="justify-content:center;margin-top:18px"><button class="action primary" onclick="closeModal()">'+(label||'Close')+'</button></div>'; }
-
-/* Tiny WebAudio feedback — no external files. */
-let audioCtx = null;
-function chime(freq){
-  if(!S.sound) return;
-  try{
-    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type='sine'; o.frequency.value=freq||660;
-    g.gain.setValueAtTime(.12, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime+.35);
-    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.36);
-  }catch(e){/* sound is optional */}
+function say(text) { $("#message").textContent = text; }
+function objective(text) { $("#objective").textContent = text; }
+function addJournal(text) {
+  if (!state.journal.includes(text)) state.journal.push(text);
+  renderJournal();
 }
-function buzz(){ chime(160); }
-
-/* ================= Puzzle 1: paintings -> drawer -> brass key ================= */
-const PAINTING_ORDER = ['moon','star','sun'];
-document.querySelectorAll('[data-painting]').forEach(el=>{
-  el.addEventListener('click',()=>{
-    if(S.won) return;
-    move();
-    const name = el.dataset.painting;
-    if(S.drawerOpen){ toast('The '+name+' painting hangs still now. Its secret is spent.'); return; }
-    if(name === PAINTING_ORDER[S.paintingStep]){
-      el.classList.add('done'); S.paintingStep++; chime(520 + S.paintingStep*140);
-      if(S.paintingStep === PAINTING_ORDER.length){
-        S.drawerOpen = true; addLock();
-        $('drawer').classList.add('open','glow');
-        toast('Click… click… CLUNK! Something unlocked inside the drawer.');
-        journal('<b>Drawer unlocked</b> by touching Moon → Star → Sun.');
-        objective('The drawer clicked open. Look inside it.');
-      } else {
-        toast('The '+name+' painting sinks into the wall with a soft click. ('+S.paintingStep+' of 3)');
-      }
-    } else {
-      S.paintingStep = 0;
-      document.querySelectorAll('.painting').forEach(p=>p.classList.remove('done'));
-      buzz();
-      toast('A dull thud. The paintings reset. The note knows the right order…');
-    }
-  });
-});
-
-$('drawer').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(!S.drawerOpen){
-    toast('Locked tight. No keyhole — some hidden mechanism holds it shut.');
-    openModal('<div class="big">🗄️</div><h2>Locked Drawer</h2><p>No keyhole, no handle worth pulling. Three paintings watch over it…</p>'+closeBtn('Step back'));
-    return;
-  }
-  $('drawer').classList.remove('glow');
-  if(!has('brassKey')){
-    give('brassKey');
-    journal('<b>Brass Key</b> found in the drawer.');
-    objective('You have a Brass Key. Which lock in this room is brass-sized?');
-    openModal('<div class="big">🗝️</div><h2>Inside the Drawer</h2><p>A heavy <b>Brass Key</b> on a velvet cloth. It is yours now.</p>'+closeBtn('Take it'));
-  } else toast('The drawer is empty now.');
-});
-
-/* ================= Clues & flavour ================= */
-$('note').addEventListener('click',()=>{
+function renderJournal() {
+  $("#journal").innerHTML = state.journal.map((entry) => "<li>" + entry + "</li>").join("");
+}
+function hasItem(item) { return state.inventory.includes(item); }
+function addItem(item) { if (!hasItem(item)) state.inventory.push(item); renderInventory(); }
+function removeItem(item) {
+  state.inventory = state.inventory.filter((entry) => entry !== item);
+  if (state.selected === item) state.selected = null;
+  renderInventory();
+}
+function renderInventory() {
+  const box = $("#inventory");
+  if (!state.inventory.length) { box.innerHTML = '<div class="empty">Your pockets are empty.</div>'; return; }
+  box.innerHTML = state.inventory.map((item) => {
+    const info = itemInfo[item], selected = state.selected === item ? " selected" : "";
+    return '<button type="button" class="item' + selected + '" data-item="' + item + '">' +
+      '<span class="icon">' + info.icon + '</span><span class="name">' + info.name + "</span>" +
+      '<span class="use">' + info.use + "</span></button>";
+  }).join("");
+  $$(".item").forEach((button) => button.addEventListener("click", () => selectItem(button.dataset.item)));
+}
+function selectItem(item) {
+  state.selected = state.selected === item ? null : item;
+  sound("click");
+  if (item === "ticket" && state.selected === item) readTicket();
+  else if (state.selected) say(itemInfo[item].name + " selected. Now click where it belongs.");
+  else say(itemInfo[item].name + " put away.");
+  renderInventory();
+}
+function readTicket() {
+  state.ticketRead = true;
+  addJournal("Train ticket: departure 7:25, station frequency 104.7.");
+  say("The ticket reads: “Departure 7:25 — station 104.7.” Two clues, neatly printed.");
+  objective("Set the wall clock to the departure time on the ticket.");
+  sound("good");
+}
+function move() { state.moves += 1; renderStats(); }
+function renderStats() {
+  $("#time").textContent = formatTime(state.seconds);
+  $("#moves").textContent = state.moves;
+  $("#locks").textContent = lockCount() + " / 5";
+  $("#hints").textContent = state.hints;
+  $("#progressBar").style.width = (lockCount() / 5 * 100) + "%";
+  $("#clockFace").textContent = clockText();
+}
+function clockText() { return state.clockHour + ":" + String(state.clockMinute).padStart(2, "0"); }
+function fail(text) {
+  say(text); sound("bad");
+  const room = $("#room"); room.classList.remove("shake"); void room.offsetWidth; room.classList.add("shake");
+}
+function readNote() {
+  move(); state.noteRead = true;
+  addJournal("Desk note: Moon, then Star, then Sun.");
+  say("The note says: “When night yields to morning: Moon, Star, Sun.”");
+  objective("Touch the paintings in the order written on the note.");
+  sound("click");
+}
+function clickPainting(name, element) {
   move();
-  journal('<b>Note:</b> “First the moon wakes, then the star, and last the sun sleeps.”');
-  openModal('<div class="big">✉️</div><h2>A Handwritten Note</h2>' +
-    '<p class="clue">“First the <b>moon</b> wakes,<br>then the <b>star</b> shines,<br>and last of all the <b>sun</b> sleeps.<br>Touch them so, and the drawer will breathe.”</p>' +
-    closeBtn('Pocket the clue'));
-});
-$('plant').addEventListener('click',()=>{
-  move(); toast('A healthy fern. No key in the soil — you checked twice. 🪴');
-});
-
-/* ================= Puzzle 2: cabinet (brass key) -> screwdriver + ticket ================= */
-$('cabinet').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(S.cabinetOpen){ toast('The cabinet holds only dust and an old coat now.'); return; }
-  if(!has('brassKey')){
-    toast('A sturdy cabinet with a brass lock. You need its key.');
+  if (state.paintingsSolved) { say("The paintings rest in order. Something in the desk has unlocked."); return; }
+  const order = ["Moon", "Star", "Sun"];
+  if (name !== order[state.paintingStep]) {
+    state.paintingStep = 0;
+    $$(".painting").forEach((painting) => painting.classList.remove("done"));
+    fail("A dull thud. The paintings reset. The note may know the proper order.");
     return;
   }
-  if(S.selected !== 'brassKey'){
-    toast('The lock is brass… Select the Brass Key in your inventory, then click the cabinet.');
-    return;
+  state.paintingStep += 1; element.classList.add("done"); sound("click");
+  if (state.paintingStep === order.length) {
+    state.paintingsSolved = true;
+    addJournal("Painting order solved; the desk drawer clicked open.");
+    say("Moon, Star, Sun. A hidden latch clicks inside the desk drawer.");
+    objective("Open the desk drawer."); sound("unlock");
+  } else {
+    say("The " + name + " painting glows softly. " + (3 - state.paintingStep) + " more in the sequence.");
   }
-  S.cabinetOpen = true; S.selected = null; addLock();
-  $('cabinet').classList.add('open');
-  give('screwdriver'); give('ticket');
-  journal('<b>Train Ticket:</b> departs <b>7:25</b>. Back of ticket: “station <b>104.7</b>”.');
-  journal('<b>Screwdriver</b> found in the cabinet.');
-  objective('A screwdriver and a train ticket. The ticket mentions a time — and a radio station.');
-  renderInventory(); chime(740);
-  openModal('<div class="big">🪛 🎟️</div><h2>Cabinet Open!</h2>' +
-    '<p>Inside: a <b>Screwdriver</b> and a <b>Train Ticket</b>.</p>' +
-    '<p class="clue">Ticket: “Departs <b>7:25</b> sharp.”<br>Scribbled on the back: “listen — station <b>104.7</b>”.</p>' +
-    closeBtn('Take both'));
-});
-function showTicket(){
-  openModal('<div class="big">🎟️</div><h2>Train Ticket</h2>' +
-    '<p class="clue">Departs <b>7:25</b> sharp.<br>Back of the ticket: “listen — station <b>104.7</b>”.</p>' + closeBtn());
+  renderStats();
 }
-
-/* ================= Puzzle 3: clock set to 7:25 -> battery ================= */
-function drawClock(){
-  $('clockFace').textContent = S.clockH + ':' + String(S.clockM).padStart(2,'0');
-  $('handH').style.setProperty('--hh', ((S.clockH%12)*30 + S.clockM*0.5) + 'deg');
-  $('handM').style.setProperty('--mm', (S.clockM*6) + 'deg');
+function clickDesk() {
+  if (!state.noteRead) { readNote(); return; }
+  move();
+  if (!state.paintingsSolved) { say("The drawer is locked by a mechanism tied to the paintings."); return; }
+  if (state.drawerOpened) { say("The drawer is empty now, apart from dust and cedar."); return; }
+  state.drawerOpened = true; $("#drawerShape").classList.add("open");
+  addItem("brassKey"); addJournal("Found the Brass Key in the desk drawer.");
+  say("Inside the drawer lies a heavy Brass Key. You take it.");
+  objective("Select the Brass Key and use it on the blue cabinet.");
+  sound("unlock");
 }
-$('clock').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(S.clockSolved){ toast('The clock ticks happily at 7:25. Its compartment is empty.'); return; }
-  openModal(
-    '<div class="big">🕰️</div><h2>The Wall Clock</h2>' +
-    '<p>Its hands can be moved by hand. A tiny compartment hides behind the face — it opens only at one exact time.</p>' +
-    '<div class="controls">' +
-      '<div class="dial"><div class="lbl">Hour</div><div class="val" id="hVal">'+S.clockH+'</div>' +
-      '<div class="stepper"><button id="hDown" aria-label="Hour down">−</button><button id="hUp" aria-label="Hour up">+</button></div></div>' +
-      '<div style="font-size:36px;color:var(--gold2)">:</div>' +
-      '<div class="dial"><div class="lbl">Minute</div><div class="val" id="mVal">'+String(S.clockM).padStart(2,'0')+'</div>' +
-      '<div class="stepper"><button id="mDown" aria-label="Minute down">−</button><button id="mUp" aria-label="Minute up">+</button></div></div>' +
-    '</div>' +
-    '<div class="btnrow" style="justify-content:center"><button class="action primary" id="clockTry">Set the time</button>' +
-    '<button class="action" onclick="closeModal()">Step back</button></div>'
-  );
-  const sync = ()=>{ $('hVal').textContent=S.clockH; $('mVal').textContent=String(S.clockM).padStart(2,'0'); drawClock(); };
-  $('hUp').onclick   = ()=>{ S.clockH = S.clockH%12+1; sync(); chime(600); };
-  $('hDown').onclick = ()=>{ S.clockH = S.clockH===1?12:S.clockH-1; sync(); chime(560); };
-  $('mUp').onclick   = ()=>{ S.clockM = (S.clockM+5)%60; sync(); chime(640); };
-  $('mDown').onclick = ()=>{ S.clockM = (S.clockM+55)%60; sync(); chime(600); };
-  $('clockTry').onclick = ()=>{
-    move();
-    if(S.clockH===7 && S.clockM===25){
-      S.clockSolved = true; addLock(); give('battery');
-      journal('<b>Battery</b> hidden in the clock at 7:25.');
-      objective('A battery! Something in this room is silent for want of power…');
-      chime(990);
-      openModal('<div class="big">🔋</div><h2>Click! The Compartment Opens</h2>' +
-        '<p>At exactly <b>7:25</b> a panel pops open. Inside: a fresh <b>Battery</b>.</p>' + closeBtn('Take it'));
-    } else {
-      buzz(); $('modal').classList.add('shake');
-      setTimeout(()=>$('modal').classList.remove('shake'),450);
-      toast('Nothing happens at '+S.clockH+':'+String(S.clockM).padStart(2,'0')+'. The compartment stays shut.');
-    }
-  };
-});
-
-/* ================= Puzzle 4: radio (screwdriver + battery + 104.7) -> safe code ================= */
-$('radio').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(S.radioSolved){
-    openModal('<div class="big">📻</div><h2>Station 104.7</h2><p class="clue">“…and remember, listener: the safe remembers <b>4 – 1 – 8</b>. 4 – 1 – 8…”</p>'+closeBtn());
-    return;
+function clickCabinet() {
+  move();
+  if (state.cabinetOpened) { say("The cabinet stands open; its useful contents are in your pockets."); return; }
+  if (!hasItem("brassKey")) { fail("The cabinet is locked. Its keyhole is shaped for a brass key."); return; }
+  if (state.selected !== "brassKey") { say("Select the Brass Key, then click the cabinet."); sound("click"); return; }
+  state.cabinetOpened = true; $("#cabinetShape").classList.add("open");
+  removeItem("brassKey"); addItem("screwdriver"); addItem("ticket");
+  addJournal("Cabinet contained a Screwdriver and a Train Ticket.");
+  say("The Brass Key turns. Inside are a Screwdriver and a Train Ticket.");
+  objective("Select the Train Ticket to read it."); sound("unlock"); renderStats();
+}
+function openModal(title, bodyHtml) {
+  $("#modalTitle").textContent = title; $("#modalBody").innerHTML = bodyHtml;
+  $("#modalBackdrop").classList.add("show");
+}
+function closeModal() { $("#modalBackdrop").classList.remove("show"); }
+function openClock() {
+  if (!hasItem("ticket")) { fail("The clock hands move freely, but you need a time worth setting."); return; }
+  if (!state.ticketRead) { say("Read the Train Ticket first. It may tell you what time matters."); return; }
+  if (state.clockSolved) { say("The clock rests at 7:25. Its little compartment is empty."); return; }
+  openModal("Wall Clock", "<p>Turn the hands to the departure time on the ticket.</p>" +
+    '<div class="big-readout" id="clockReadout">' + clockText() + '</div><div class="controls">' +
+    '<button class="btn" id="hourDown" type="button">Hour −</button>' +
+    '<button class="btn" id="hourUp" type="button">Hour +</button>' +
+    '<button class="btn" id="minuteDown" type="button">5 min −</button>' +
+    '<button class="btn" id="minuteUp" type="button">5 min +</button>' +
+    '<button class="btn" id="setClock" type="button">Set clock</button></div>');
+  const update = () => { $("#clockReadout").textContent = clockText(); renderStats(); };
+  $("#hourDown").onclick = () => { state.clockHour = state.clockHour === 1 ? 12 : state.clockHour - 1; sound("click"); update(); };
+  $("#hourUp").onclick = () => { state.clockHour = state.clockHour === 12 ? 1 : state.clockHour + 1; sound("click"); update(); };
+  $("#minuteDown").onclick = () => { state.clockMinute = (state.clockMinute + 55) % 60; sound("click"); update(); };
+  $("#minuteUp").onclick = () => { state.clockMinute = (state.clockMinute + 5) % 60; sound("click"); update(); };
+  $("#setClock").onclick = setClock;
+}
+function setClock() {
+  move();
+  if (state.clockHour !== 7 || state.clockMinute !== 25) {
+    fail("The clock ticks, unimpressed. That is not the departure time."); return;
   }
-  let body = '<div class="big">📻</div><h2>Old Radio</h2>';
-  if(!S.radioOpen){
-    body += '<p>The back panel is held by four screws. ' +
-      (has('screwdriver') ? 'Your screwdriver fits perfectly.' : 'You need a tool to open it.') + '</p>';
-    if(has('screwdriver'))
-      body += '<div class="btnrow" style="justify-content:center;margin-top:14px"><button class="action primary" id="unscrew">🪛 Unscrew the back panel</button></div>';
-    body += closeBtn('Step back');
-    openModal(body);
-    const b = $('unscrew');
-    if(b) b.onclick = ()=>{
-      move(); S.radioOpen = true; chime(700);
-      journal('<b>Radio</b> back panel removed — battery slot is empty.');
-      objective('The radio needs a battery. Where would one hide?');
-      $('radio').click();
-    };
-    return;
+  state.clockSolved = true; addItem("battery");
+  addJournal("Clock set to 7:25; a Battery was hidden behind its face.");
+  closeModal(); say("At 7:25 the clock chimes and a compartment opens. Inside is a Battery.");
+  objective("Select the Screwdriver and use it on the radio.");
+  sound("unlock"); renderStats();
+}
+function openRadio() {
+  if (state.radioSolved) { say("The radio murmurs the safe code: 4, 1, 8."); return; }
+  if (!hasItem("screwdriver")) { fail("The radio's back panel is held by four small screws."); return; }
+  if (!state.radioUnscrewed && state.selected !== "screwdriver") {
+    say("Select the Screwdriver, then click the radio."); sound("click"); return;
   }
-  if(!S.radioPowered){
-    body += '<p>The back is off. The battery slot is empty. ' +
-      (has('battery') ? 'Your battery is the right size.' : 'It needs a battery.') + '</p>';
-    if(has('battery'))
-      body += '<div class="btnrow" style="justify-content:center;margin-top:14px"><button class="action primary" id="insertBatt">🔋 Insert the battery</button></div>';
-    body += closeBtn('Step back');
-    openModal(body);
-    const b = $('insertBatt');
-    if(b) b.onclick = ()=>{
-      move(); S.radioPowered = true; $('radio').classList.add('on'); chime(820);
-      journal('<b>Radio</b> powered. Now find the right station.');
-      objective('The radio crackles with static. Tune it to the station on the ticket.');
-      $('radio').click();
-    };
-    return;
-  }
-  body += '<p>Static… somewhere in this dial a voice is waiting. The ticket named a station.</p>' +
-    '<div class="freq" id="freqVal">98.0</div>' +
-    '<input type="range" id="freq" min="880" max="1080" step="1" value="980" aria-label="Radio frequency">' +
-    '<div class="btnrow" style="justify-content:center;margin-top:16px"><button class="action primary" id="tuneBtn">🎧 Listen</button>' +
-    '<button class="action" onclick="closeModal()">Step back</button></div>';
-  openModal(body);
-  const slider = $('freq');
-  slider.addEventListener('input',()=>{ $('freqVal').textContent = (slider.value/10).toFixed(1); });
-  $('tuneBtn').onclick = ()=>{
-    move();
-    if(Number(slider.value) === 1047){
-      S.radioSolved = true; addLock(); chime(1040);
-      journal('<b>Safe code:</b> the radio voice repeats <b>4 – 1 – 8</b>.');
-      objective('The radio gave you a code: 4-1-8. There is a safe in the corner…');
-      openModal('<div class="big">📻✨</div><h2>A Clear Voice!</h2>' +
-        '<p class="clue">“…good evening, listener. The safe remembers <b>4 – 1 – 8</b>. I repeat: <b>4 – 1 – 8</b>…”</p>' +
-        closeBtn('To the safe!'));
-    } else {
-      buzz(); toast('Only static at '+(slider.value/10).toFixed(1)+'. Check the ticket again.');
-    }
-  };
-});
-
-/* ================= Puzzle 5: safe code 418 -> golden key ================= */
-$('safe').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(S.safeOpen){ toast('The safe stands open and empty.'); return; }
-  let entered = '';
-  openModal('<div class="big">🔐</div><h2>The Safe</h2><p>A three-digit code. Someone, somewhere, must know it.</p>' +
-    '<div class="code-display" id="codeDisp">_ _ _</div>' +
-    '<div class="keypad" id="keypad">' +
-      [1,2,3,4,5,6,7,8,9,'⌫',0,'✓'].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('') +
-    '</div>' + closeBtn('Step back'));
-  const disp = $('codeDisp');
-  const render = ()=>{ disp.textContent = (entered.padEnd(3,'_')).split('').join(' '); };
-  $('keypad').querySelectorAll('button').forEach(btn=>{
-    btn.onclick = ()=>{
-      const k = btn.dataset.k; chime(500 + (Number(k)||0)*30);
-      if(k==='⌫'){ entered = entered.slice(0,-1); render(); return; }
-      if(k==='✓'){
-        move();
-        if(entered==='418'){
-          S.safeOpen = true; addLock(); give('goldenKey');
-          $('safe').classList.add('open');
-          journal('<b>Golden Key</b> was inside the safe.');
-          objective('The Golden Key! Select it, then click the exit door.');
-          chime(1180);
-          openModal('<div class="big">🔑</div><h2>The Safe Swings Open</h2>' +
-            '<p>On black velvet lies a shining <b>Golden Key</b> — made for one door only.</p>' +
-            closeBtn('Take the Golden Key'));
-        } else {
-          buzz(); $('modal').classList.add('shake');
-          setTimeout(()=>$('modal').classList.remove('shake'),450);
-          toast('BZZZT. Wrong code. The safe stays shut.');
-          entered=''; render();
-        }
-        return;
-      }
-      if(entered.length<3){ entered += k; render(); }
-    };
+  renderRadioModal();
+}
+function renderRadioModal() {
+  const batteryText = state.batteryInstalled ? "The battery sits snugly in its compartment."
+    : hasItem("battery") ? "The empty battery compartment waits."
+    : "The battery compartment is empty, and you have no battery yet.";
+  openModal("Old Radio", "<p>" + batteryText + "</p>" +
+    '<div class="big-readout" id="radioReadout">' + state.radioFrequency.toFixed(1) + "</div>" +
+    '<label for="frequency">Tuning dial</label>' +
+    '<input id="frequency" type="range" min="88" max="108" step="0.1" value="' + state.radioFrequency + '">' +
+    '<div class="controls"><button class="btn" id="unscrewRadio" type="button">' +
+    (state.radioUnscrewed ? "Panel open" : "Unscrew panel") + "</button>" +
+    '<button class="btn" id="insertBattery" type="button">' +
+    (state.batteryInstalled ? "Battery in" : "Insert battery") + "</button>" +
+    '<button class="btn" id="tuneRadio" type="button">Tune in</button></div>');
+  $("#frequency").addEventListener("input", (event) => {
+    state.radioFrequency = Number(event.target.value);
+    $("#radioReadout").textContent = state.radioFrequency.toFixed(1);
   });
-});
-
-/* ================= Door -> win ================= */
-$('door').addEventListener('click',()=>{
-  if(S.won) return; move();
-  if(!has('goldenKey')){
-    toast('Locked. A golden keyhole glints in the lamplight. Ordinary keys will not do.');
-    openModal('<div class="big">🚪</div><h2>The Exit Door</h2><p>Heavy oak, one golden keyhole. Everything in this room points to a single key.</p>'+closeBtn('Keep searching'));
-    return;
-  }
-  if(S.selected !== 'goldenKey'){
-    toast('Select the Golden Key in your inventory, then click the door.');
-    return;
-  }
-  win();
-});
-function win(){
-  S.won = true; // all five locks already counted; the door is the escape, not a sixth lock
-  $('door').classList.add('open');
-  const secs = Math.floor((Date.now()-S.startedAt)/1000);
-  const mm = String(Math.floor(secs/60)).padStart(2,'0'), ss = String(secs%60).padStart(2,'0');
-  objective('You escaped! 🎉');
-  toast('Fresh air! You are free.');
-  [660,780,920,1180].forEach((f,i)=>setTimeout(()=>chime(f), i*160));
-  confetti();
-  openModal('<div class="big">🎉🚪🌤️</div><h2>You Escaped!</h2>' +
-    '<p>The Golden Key turns, the door swings wide, and evening light pours in.<br><b>Well played, escape artist.</b></p>' +
-    '<p class="clue">⏱️ Time: <b>'+mm+':'+ss+'</b> &nbsp;•&nbsp; 👣 Moves: <b>'+S.moves+'</b> &nbsp;•&nbsp; 💡 Hints: <b>'+S.hints+'</b></p>' +
-    '<div class="btnrow" style="justify-content:center;margin-top:18px"><button class="action primary" onclick="restart()">↺ Play again</button></div>');
+  $("#unscrewRadio").onclick = unscrewRadio;
+  $("#insertBattery").onclick = insertBattery;
+  $("#tuneRadio").onclick = tuneRadio;
 }
-function confetti(){
-  const colors = ['#e8b44a','#3fa7a0','#b84a39','#ffdf8e','#7ee2a8'];
-  for(let i=0;i<70;i++){
-    const c = document.createElement('div');
-    c.className='confetti';
-    c.style.left = Math.random()*100+'vw';
-    c.style.background = colors[i%colors.length];
-    c.style.animationDuration = (2.2+Math.random()*2)+'s';
-    c.style.animationDelay = (Math.random()*.8)+'s';
-    document.body.appendChild(c);
-    setTimeout(()=>c.remove(), 5600);
-  }
+function unscrewRadio() {
+  move();
+  if (state.radioUnscrewed) { say("The back panel is already open."); return; }
+  state.radioUnscrewed = true; addJournal("Radio back panel unscrewed.");
+  say("Four screws later, the radio's back panel swings open.");
+  objective(hasItem("battery") ? "Insert the Battery into the radio." : "Find a battery for the radio.");
+  sound("unlock"); renderRadioModal();
 }
-
-/* ================= Hint / sound / restart / timer ================= */
-$('hintBtn').addEventListener('click',()=>{
-  S.hints++; move();
+function insertBattery() {
+  move();
+  if (!state.radioUnscrewed) { fail("Unscrew the back panel before fitting a battery."); return; }
+  if (state.batteryInstalled) { say("The battery is already installed."); return; }
+  if (!hasItem("battery")) { fail("You need a battery. Something in the room may hide one."); return; }
+  state.batteryInstalled = true; removeItem("battery");
+  addJournal("Battery installed in the radio.");
+  say("The battery clicks into place. A tiny amber light wakes.");
+  objective("Tune the radio to the station printed on the ticket.");
+  sound("unlock"); renderRadioModal();
+}
+function tuneRadio() {
+  move();
+  if (!state.radioUnscrewed) { fail("The radio is silent. Its back panel is still screwed shut."); return; }
+  if (!state.batteryInstalled) { fail("Static needs power. Install a battery first."); return; }
+  if (Math.abs(state.radioFrequency - 104.7) >= .001) {
+    fail("Only static and a distant weather report. The ticket named a station."); return;
+  }
+  state.radioSolved = true;
+  addJournal("Radio station 104.7 announced the safe code: 418.");
+  closeModal(); say("A clear voice repeats: “Safe code four-one-eight. Four-one-eight.”");
+  objective("Enter 418 on the safe."); sound("good"); renderStats();
+}
+function openSafe() {
+  if (state.safeOpened) { say("The safe is open and empty. The Golden Key is yours."); return; }
+  if (!state.radioSolved) { fail("The safe needs a three-digit code the room has not revealed yet."); return; }
+  state.safeCode = "";
+  openModal("Steel Safe", "<p>Enter the three-digit code from the radio broadcast.</p>" +
+    '<div class="big-readout" id="safeReadout">— — —</div><div class="keypad" id="keypad"></div>');
+  ["1","2","3","4","5","6","7","8","9","Clear","0","Open"].forEach((key) => {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = key;
+    button.onclick = () => pressSafeKey(key); $("#keypad").appendChild(button);
+  });
+}
+function updateSafeReadout() {
+  $("#safeReadout").textContent = (state.safeCode + "———").slice(0, 3).split("").join(" ");
+}
+function pressSafeKey(key) {
+  sound("click");
+  if (key === "Clear") state.safeCode = "";
+  else if (key === "Open") { trySafe(); return; }
+  else if (state.safeCode.length < 3) state.safeCode += key;
+  updateSafeReadout();
+}
+function trySafe() {
+  move();
+  if (state.safeCode !== "418") {
+    state.safeCode = ""; updateSafeReadout();
+    fail("The safe buzzes and resets. That code is wrong."); return;
+  }
+  state.safeOpened = true; addItem("goldenKey");
+  addJournal("Safe opened with 418; found the Golden Key.");
+  closeModal(); say("The safe opens with a metallic sigh. Inside rests the Golden Key.");
+  objective("Select the Golden Key and click the exit door.");
+  sound("unlock"); renderStats();
+}
+function clickDoor() {
+  move();
+  if (!hasItem("goldenKey")) { fail("Locked fast. The keyhole gleams gold, waiting for its key."); return; }
+  if (state.selected !== "goldenKey") { say("Select the Golden Key, then click the exit door."); sound("click"); return; }
+  winGame();
+}
+function scenery(action) {
+  move();
+  const lines = {window:"Sunlight falls across the floor. The window is painted shut.",
+    lamp:"The lamp gives warm light, but no clue hides in its shade.",
+    plant:"A healthy plant. Someone watered it recently, then locked the door."};
+  say(lines[action] || "Nothing useful there."); sound("click");
+}
+function giveHint() {
+  state.hints += 1;
   let hint;
-  if(!S.drawerOpen)        hint = 'Read the note, then touch the paintings in the order it describes.';
-  else if(!has('brassKey'))hint = 'The drawer is open — click it to take what is inside.';
-  else if(!S.cabinetOpen)  hint = 'Select the Brass Key in your inventory, then click the cabinet.';
-  else if(!S.clockSolved)  hint = 'The train ticket shows a time. Set the wall clock to exactly that time.';
-  else if(!S.radioSolved)  hint = 'Open the radio with the screwdriver, add the battery, and tune to the station on the ticket.';
-  else if(!S.safeOpen)     hint = 'The radio voice repeated a three-digit code. Enter it on the safe keypad.';
-  else                     hint = 'Select the Golden Key, then click the exit door. Freedom!';
-  toast('💡 '+hint);
-  journal('<b>Hint:</b> '+hint);
-});
-$('soundBtn').addEventListener('click',()=>{
-  S.sound = !S.sound;
-  $('soundBtn').textContent = S.sound ? '🔊 Sound on' : '🔇 Sound off';
-  if(S.sound) chime(760);
-});
-function restart(){
-  const sound = S.sound;
-  S = freshState(); S.sound = sound;
-  document.querySelectorAll('.painting').forEach(p=>p.classList.remove('done'));
-  $('drawer').className = 'hotspot drawer';
-  $('cabinet').className = 'hotspot cabinet';
-  $('radio').className = 'hotspot radio';
-  $('safe').className = 'hotspot safe';
-  $('door').className = 'hotspot door';
-  $('moves').textContent = '0';
-  $('progress').textContent = '0 / 5';
-  $('journal').innerHTML = '<li>Nothing yet. Explore the room.</li>';
-  objective('Search the room. Start with the note on the floor.');
-  toast('');
-  drawClock(); renderInventory(); closeModal();
+  if (!state.noteRead) hint = "Read the note on the desk.";
+  else if (!state.paintingsSolved) hint = "Touch Moon, then Star, then Sun.";
+  else if (!state.drawerOpened) hint = "Click the desk again to open its drawer.";
+  else if (!state.cabinetOpened) hint = "Select the Brass Key, then click the blue cabinet.";
+  else if (!state.ticketRead) hint = "Select the Train Ticket in your inventory to read it.";
+  else if (!state.clockSolved) hint = "Click the clock and set it to 7:25.";
+  else if (!state.radioUnscrewed) hint = "Select the Screwdriver, click the radio, and unscrew its panel.";
+  else if (!state.batteryInstalled) hint = "Open the radio and insert the Battery.";
+  else if (!state.radioSolved) hint = "Tune the radio to 104.7, the station on the ticket.";
+  else if (!state.safeOpened) hint = "Click the safe and enter 418.";
+  else hint = "Select the Golden Key and click the exit door.";
+  say("Hint: " + hint); sound("click"); renderStats();
 }
-$('restartBtn').addEventListener('click', restart);
-setInterval(()=>{
-  if(S.won) return;
-  const secs = Math.floor((Date.now()-S.startedAt)/1000);
-  $('timer').textContent = String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60).padStart(2,'0');
-},500);
-
-drawClock();
-renderInventory();
+function makeConfetti() {
+  const colors = ["#d9a441", "#4f9d69", "#a83a32", "#496f8f", "#f2cd7e", "#ffffff"];
+  for (let i = 0; i < 130; i += 1) {
+    const piece = document.createElement("span");
+    piece.className = "confetti"; piece.style.left = Math.random() * 100 + "%";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDuration = 2.4 + Math.random() * 2.6 + "s";
+    piece.style.animationDelay = Math.random() * .7 + "s";
+    $("#winScreen").appendChild(piece);
+  }
+}
+function winGame() {
+  state.escaped = true; clearInterval(timerId); timerId = null;
+  $("#winText").textContent = "The Golden Key turns and daylight rushes in. You escaped in " +
+    formatTime(state.seconds) + " with " + state.moves + " moves and " + state.hints +
+    (state.hints === 1 ? " hint." : " hints.");
+  $("#winScreen").classList.add("show"); makeConfetti(); sound("good");
+  playTone(1046.5, .35, "sine", .35);
+}
+function startTimer() {
+  clearInterval(timerId);
+  timerId = setInterval(() => { if (!state.escaped) { state.seconds += 1; renderStats(); } }, 1000);
+}
+function resetGame() {
+  const soundWasOn = state ? state.sound : true;
+  state = freshState(); state.sound = soundWasOn;
+  $("#soundBtn").textContent = "Sound: " + (state.sound ? "On" : "Off");
+  $$(".painting").forEach((painting) => painting.classList.remove("done"));
+  $("#drawerShape").classList.remove("open"); $("#cabinetShape").classList.remove("open");
+  $("#winScreen").classList.remove("show");
+  $$(".confetti").forEach((piece) => piece.remove()); closeModal();
+  objective("Search the room. Start with anything that looks out of place.");
+  say("The door is locked. Brass, wood, and old paper keep the room's secrets.");
+  renderJournal(); renderInventory(); renderStats(); startTimer();
+}
+function bindEvents() {
+  $$(".painting").forEach((painting) =>
+    painting.addEventListener("click", () => clickPainting(painting.dataset.painting, painting)));
+  $$("[data-action]").forEach((element) => element.addEventListener("click", () => {
+    const action = element.dataset.action;
+    if (action === "desk") clickDesk();
+    else if (action === "cabinet") clickCabinet();
+    else if (action === "clock") { move(); openClock(); }
+    else if (action === "radio") { move(); openRadio(); }
+    else if (action === "safe") { move(); openSafe(); }
+    else if (action === "door") clickDoor();
+    else scenery(action);
+  }));
+  $("#hintBtn").addEventListener("click", giveHint);
+  $("#restartBtn").addEventListener("click", () => { sound("click"); resetGame(); });
+  $("#playAgain").addEventListener("click", resetGame);
+  $("#soundBtn").addEventListener("click", () => {
+    state.sound = !state.sound;
+    $("#soundBtn").textContent = "Sound: " + (state.sound ? "On" : "Off");
+    if (state.sound) sound("click");
+  });
+  $("#closeModal").addEventListener("click", closeModal);
+  $("#modalBackdrop").addEventListener("click", (event) => {
+    if (event.target === event.currentTarget) closeModal();
+  });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeModal(); });
+}
+state = freshState(); bindEvents(); resetGame();
 </script>
 </body>
 </html>
